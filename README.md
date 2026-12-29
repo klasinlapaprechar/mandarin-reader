@@ -14,6 +14,8 @@ A Claude widget for the iPhone and iPad Home Screen that teaches vocabulary from
 
 Words you mark **Again** come back later in the same day, and up to four weak words return on day 4 of later lessons.
 
+The week above is the default. You can set your own pace, see [Settings](#settings).
+
 ## Which book it follows
 
 The lesson order, topics and choice of words follow *A New China: An Intermediate Reader of Modern Chinese* (Princeton University Press). The page numbers in the widget point to that book.
@@ -49,6 +51,18 @@ It starts at lesson 1, day 1, and remembers where you stopped.
 
 ![Four sizes](docs/preview.png)
 
+## Settings
+
+Touch and hold the widget, then tap **Edit Widget**.
+
+| Row | What it sets |
+| --- | --- |
+| **Date** | Your start date. Until then the widget counts down, with a **Start now** button. After it, you see whether you are on plan, ahead or behind. Leave it empty to go at your own pace. |
+| **Option** (Start lesson) | The lesson your course begins at, 1 to 48. Each start lesson keeps its own place. |
+| **Number** (Days per lesson) | 1 to 7. The same reading, flashcards and new contexts are shared out over that many days. |
+
+iOS fixes the names of the rows, so they read Date, Option and Number.
+
 ## Change or add lessons
 
 The lessons are plain text in `lessons/`:
@@ -63,7 +77,7 @@ The lessons are plain text in `lessons/`:
 - A line with 4 fields is a reading sentence: new words in brackets, then the English, the pinyin with tone numbers (5 is neutral), and the meanings. Each lesson has 9, three a day.
 - A line with 2 fields is a new-context sentence that uses 1 word of the lesson. Each lesson has 6.
 
-Then run `python3 build.py`. It needs only Python 3 and writes `widget/widget.js`, which can be at most 64 KB.
+Then run `python3 build.py`. It needs only Python 3 and writes `widget/widget.js`, which can be at most 64 KB. The readable code is in `src/widget.js`.
 
 Found a mistake in a tone or a sentence? Please open an issue.
 

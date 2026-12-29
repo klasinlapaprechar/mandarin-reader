@@ -55,7 +55,11 @@ def pack(data):
 
 def main():
     text = lessons()
-    code = (HERE / "src/widget.js").read_text("utf8").replace("@@ABC@@", ABC).replace("@@PACK@@", pack(text.encode("utf8")))
+    source = (HERE / "src/widget.js").read_text("utf8")
+    # Comments and indents stay in src/widget.js: the packed file has to be small
+    lines = [re.sub(r"   // .*$", "", line).strip() for line in source.splitlines()]
+    source = "// Mandarin Reader. Built by build.py from src/widget.js and lessons/\n" + "\n".join(line for line in lines if line and not line.startswith("//")) + "\n"
+    code = source.replace("@@ABC@@", ABC).replace("@@PACK@@", pack(text.encode("utf8")))
     (HERE / "widget/widget.js").write_text(code, "utf8")
     size = len(code.encode("utf8"))
     print(f"widget/widget.js: {size} of {LIMIT} bytes, {text.count('#')} lessons")
