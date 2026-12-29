@@ -2,7 +2,9 @@
 
 A Claude widget for the iPhone and iPad Home Screen that teaches vocabulary from a 48-lesson intermediate Mandarin course, one lesson a week.
 
-![The widget in four sizes](docs/preview.png)
+<p align="center"><a href="docs/demo.mp4"><img src="docs/demo.gif" width="360" alt="Demo: reading a sentence, flashcards, new context, and 48 lessons filling up"></a></p>
+
+<p align="center"><a href="docs/demo.mp4">Watch the demo with sound</a> · <a href="#get-the-widget">Get the widget</a></p>
 
 | Days | What you do |
 | --- | --- |
@@ -20,11 +22,32 @@ The lesson order, topics and choice of words follow *A New China: An Intermediat
 
 ## Get the widget
 
-You need iOS 26.4 or later and the current Claude app.
+**You need**
 
-1. Download this repository as a ZIP (Code > Download ZIP).
-2. In the Claude app, start a chat, attach `widget/widget.js` and `widget/widget.json`, and ask: *"Make this into my Home Screen widget, unchanged."*
-3. Add "Widgets" from Claude to your Home Screen and choose Mandarin Reader.
+- An iPhone or iPad with iOS 26.4 or later
+- The current Claude app. Making Home Screen widgets is in beta on the Pro, Max and Ultra plans.
+
+**1. Download the two widget files**
+
+- On the phone or a computer, open [`widget/widget.js`](widget/widget.js) and tap the download button above the code. Do the same for [`widget/widget.json`](widget/widget.json).
+- Or take everything at once: **Code > Download ZIP**, then open the ZIP. On an iPhone it lands in the Files app, where a tap unzips it.
+- Or with Git: `git clone https://github.com/klasinlapaprechar/mandarin-reader.git`
+
+**2. Give them to Claude**
+
+In the Claude app, start a new chat, attach both files, and send:
+
+> Make these two files into my Home Screen widget. Keep the code unchanged.
+
+**3. Put it on your Home Screen**
+
+1. Touch and hold an empty spot on the Home Screen, then tap **Edit > Add Widget**.
+2. Choose **Claude**, then **Widgets**, and pick a size. Large shows the most: day buttons, lesson arrows and full translations.
+3. Touch and hold the new widget, tap **Edit Widget**, and choose **Mandarin Reader**.
+
+It starts at lesson 1, day 1, and remembers where you stopped.
+
+![Four sizes](docs/preview.png)
 
 ## Change or add lessons
 
