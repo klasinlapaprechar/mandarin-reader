@@ -6,15 +6,15 @@ A Claude widget for the iPhone and iPad Home Screen that teaches vocabulary from
 
 <p align="center"><a href="docs/demo.mp4">Watch the demo with sound</a> · <a href="#get-the-widget">Get the widget</a></p>
 
-| Days | What you do |
+The calendar picks the lesson and the work of the day. You only tap back and forth through the lines.
+
+| Part of the lesson | What the widget shows |
 | --- | --- |
-| 1–3 | Read short sentences with the new words in gold, then check those words |
-| 4–5 | Flashcards: Chinese to English, then English to Chinese |
-| 6–7 | Use the words in new situations: fill the gap, then say the whole sentence |
+| Days 1–3 | The reading, line by line: new words in gold, pinyin, meanings and a translation |
+| Days 4–5 | Flashcards: Chinese to English, then English to Chinese |
+| Days 6–7 | The words in new situations: fill the gap, then say the whole sentence |
 
-Words you mark **Again** come back later in the same day, and up to four weak words return on day 4 of later lessons.
-
-The week above is the default. You can set your own pace, see [Settings](#settings).
+A week a lesson is the default. You can choose another pace, see [Settings](#settings).
 
 ## Which book it follows
 
@@ -44,10 +44,10 @@ In the Claude app, start a new chat, attach both files, and send:
 **3. Put it on your Home Screen**
 
 1. Touch and hold an empty spot on the Home Screen, then tap **Edit > Add Widget**.
-2. Choose **Claude**, then **Widgets**, and pick a size. Large shows the most: day buttons, lesson arrows and full translations.
+2. Choose **Claude**, then **Widgets**, and pick a size. Medium and Large show each line with its meanings, Large adds the full translation.
 3. Touch and hold the new widget, tap **Edit Widget**, and choose **Mandarin Reader**.
 
-It starts at lesson 1, day 1, and remembers where you stopped.
+It starts at lesson 1 on the day you add it, and moves on at midnight.
 
 ![Four sizes](docs/preview.png)
 
@@ -57,11 +57,11 @@ Touch and hold the widget, then tap **Edit Widget**.
 
 | Row | What it sets |
 | --- | --- |
-| **Date** | Your start date. Until then the widget counts down, with a **Start now** button. After it, you see whether you are on plan, ahead or behind. Leave it empty to go at your own pace. |
-| **Option** (Start lesson) | The lesson your course begins at, 1 to 48. Each start lesson keeps its own place. |
-| **Number** (Days per lesson) | 1 to 7. The same reading, flashcards and new contexts are shared out over that many days. |
+| **Date** | Your start date. Leave it empty to start on the day you add the widget. Before the date you can already look through the first lesson. |
+| **Option** (Start lesson) | The lesson your schedule begins at, 1 to 48 |
+| **Number** (Days per lesson) | 1 to 7. The same work is shared out over that many days. |
 
-iOS fixes the names of the rows, so they read Date, Option and Number.
+iOS fixes the names of the rows, so they read Date, Option and Number. There are no lesson buttons in the widget on purpose: to follow another schedule, change these rows, or remove the widget and add it again.
 
 ## Change or add lessons
 
