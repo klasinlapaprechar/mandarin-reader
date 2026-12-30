@@ -82,7 +82,7 @@ const view = ctx => {
   const key = l + "/" + day + "/" + n, mine = s.pos?.key === key ? s.pos : { i: L.cuts[before] ?? 0, open: false };   // reading opens at the lines of the day
   const i = Math.min(mine.i, cards.length - 1);
   const menu = s.menu?.family === ctx.family && s.menu.day === now ? s.menu.at : -1;   // the lesson menu is open, at the page of this lesson
-  return { l, L, now, course, menu, over: now - start > last, key, cards, i, open: mine.open, card: cardOf(cards[i]), shut: !!s.cover && !mine.open && cards[i][0] === "R" && cardOf(cards[i]).read.words.length > 0, wait: start > now ? start : 0, next: l < LESSONS.length ? start + (l - from + 1) * n : 0 };
+  return { l, L, now, course, menu, over: now - start > last, key, cards, i, open: mine.open, card: cardOf(cards[i]), shut: !!s.cover && cards[i][0] === "R" && cardOf(cards[i]).read.words.length > 0, wait: start > now ? start : 0, next: l < LESSONS.length ? start + (l - from + 1) * n : 0 };
 };
 const go = (ctx, i, open = false) => { const v = view(ctx), n = v.cards.length; ctx.state.pos = { key: v.key, i: (i(v) + n) % n, open }; };
 const place = v => { const type = v.card.type, same = v.cards.filter(c => c[0] === type); return same.indexOf(v.cards[v.i]) + 1 + " of " + same.length; };
@@ -120,8 +120,8 @@ const plain = s => s.replace(/[\[\]]/g, "");
 const round = (action, icon, label, height, args) => Button({ action, args }, HStack({ clip: "capsule", width: height === 32 ? 36 : 44, height, border: { color: { color: INK, opacity: 0.25 }, width: 1 } }, Icon(icon, { label, font: 17, weight: "semibold", color: INK })));
 // 2 buttons: back, and on. A card with a hidden side shows it first.
 const buttons = (v, size) => {
-  const { type } = v.card, hidden = !v.open && (type !== "R" || size === "small" && v.card.read.words.length > 0 || v.shut), tall = { height: { small: 36, medium: 32, large: 40 }[size] };
-  const words = !hidden ? "Next" + (size === "small" ? "" : " " + ITEM[type]) : size === "small" || size === "medium" && type === "R" ? "Show" : type === "R" || type === "W" ? "Show meaning" : type === "C" ? "Show word" : "Show Chinese";
+  const { type } = v.card, hidden = !v.open && (type !== "R" || size === "small" && v.card.read.words.length > 0), tall = { height: { small: 36, medium: 32, large: 40 }[size] };
+  const words = !hidden ? "Next" + (size === "small" ? "" : " " + ITEM[type]) : size === "small" ? "Show" : type === "R" || type === "W" ? "Show meaning" : type === "C" ? "Show word" : "Show Chinese";
   return [round("back", "caret-left", "Back 1 " + ITEM[type], tall.height), type === "R" && size !== "small" ? round("cover", v.shut ? "eye" : "eye-slash", v.shut ? "Uncover pinyin and English" : "Cover pinyin and English", tall.height) : null, main(words, hidden ? "show" : "next", tall)];
 };
 
@@ -224,7 +224,7 @@ widget = {
     cover(ctx) { const { shut } = view(ctx); go(ctx, v => v.i); ctx.state.cover = !shut; },   // cover or uncover the pinyin and English of the reading
   },
   render(ctx) {
-    const f = ctx.family, room = ctx.width - 40, v = view(ctx), c = v.card, col = { ...root, align: "leading", spacing: 0 }, shown = v.open || c.type === "R" && !v.shut, out = { horizontal: -4, bottom: -4 };
+    const f = ctx.family, room = ctx.width - 40, v = view(ctx), c = v.card, col = { ...root, align: "leading", spacing: 0 }, shown = c.type === "R" ? !v.shut : v.open, out = { horizontal: -4, bottom: -4 };
     v.width = room;
     if (f === "small") return VStack(col, v.wait && !v.open ? second("Starts " + sayDate(ctx, v.wait, true), 13, { minScale: 0.8, padding: { bottom: 4 } }) : null, small(c, v.open, room), HStack({ spacing: 8, margin: out }, buttons(v, "small")));
     if (v.menu >= 0 && f === "medium") return VStack(col, menuOf(v, room, true));
