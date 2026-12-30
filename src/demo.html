@@ -128,7 +128,7 @@ function draw(n, inside, gap) {
     p.data.forEach((on, i) => { const d = document.createElement("i"), r = w * (1 - p.gap); Object.assign(d.style, { width: px(r), height: px(r), borderRadius: px(r * 0.3), background: on ? paint(p.color) : "#FFFFFF1F", boxShadow: i === p.today ? "0 0 0 2px #8F1520, 0 0 0 3.5px #FFFFFF" : "none" }); e.append(d); });
   } else {
     const row = type === "HStack", z = type === "ZStack", at = p.frameAlign ?? "center", down = /^top/.test(at) ? "flex-start" : /^bottom/.test(at) ? "flex-end" : "center", over = /eading$/.test(at) ? "flex-start" : /railing$/.test(at) ? "flex-end" : "center";
-    if (z) Object.assign(s, { display: "grid", alignItems: "center", justifyItems: p.align === "leading" ? "start" : "center" });
+    if (z) Object.assign(s, { display: "grid", alignItems: /^bottom/.test(p.align) ? "end" : "center", justifyItems: /eading$/.test(p.align) ? "start" : "center" });
     else Object.assign(s, { display: "flex", flexDirection: row ? "row" : "column", gap: px(p.spacing ?? 8), alignItems: cross[p.align ?? "center"], justifyContent: row ? over : down });
     for (const c of children) { const k = draw(typeof c === "object" ? c : Text(c), type === "Button" ? "VStack" : type, gap); if (z) { k.style.gridArea = "1 / 1"; if (grows(c)) k.style.justifySelf = "stretch"; } e.append(k); }
     if (type === "Button") { e.type = "button"; e.dataset.action = p.action; e.dataset.args = JSON.stringify(p.args ?? {}); s.alignItems = "stretch"; const label = children[0]; if (!wideNow) s.flexShrink = 0; const icon = label.children.find(c => c.type === "Icon"); if (icon) e.setAttribute("aria-label", icon.props.label); }

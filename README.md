@@ -16,6 +16,8 @@ The calendar picks the lesson and the work of the day, and you tap back and fort
 | Days 4–5 | Flashcards: Chinese to English, then English to Chinese |
 | Days 6–7 | The words in new situations: fill the gap, then say the whole sentence |
 
+**Jump through the lines.** In Medium and larger, tap anywhere on the bar to go to that part of the lesson. It has up to 9 parts, so in a long lesson each part holds a few lines. (iOS widgets can't be dragged, so the bar takes taps, not slides.)
+
 **Cover the pinyin and English.** On reading lines, tap the eye button. The pinyin, the meanings and the translation flip out of sight and only the Chinese stays, line after line, until you tap the eye again. **Next line** keeps working as before. The Small size has no eye button: it shows the line first, and the meanings when you tap **Show**.
 
 A week a lesson is the default. You can choose another pace, see [Settings](#settings).

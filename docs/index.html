@@ -232,21 +232,21 @@ return VStack({...col,spacing:n>3?0:2},t(c.word.zh,sized(c.word.zh,122,n>2||n>1&
 };
 const medium=(c,shown,width)=>{
 const col={align:"leading",spacing:6,...FULL,frameAlign:"topLeading"};
-if(c.type==="R"){const ws=c.read.words,three=rowsOf(ws)>2;return VStack({...col,spacing:three?4:6},chinese(tag(c.read,ws),wide(c.read.text)>14||three?17:20,width),VStack({align:"leading",spacing:three?0:4,...LEFT},wordRows(ws,shown,three?13:15)));}
+if(c.type==="R"){const ws=c.read.words,three=rowsOf(ws)>2;return VStack({...col,spacing:three?0:4,frameAlign:"leading"},chinese(tag(c.read,ws),wide(c.read.text)>14||three?17:20,width),VStack({align:"leading",spacing:three?0:4,...LEFT},wordRows(ws,shown,three?13:15)));}
 if(c.type==="S"&&!shown)return VStack(col,t(c.use.en,17,"semibold",{lineLimit:3,...LEFT}));
 if(c.use)return VStack(col,chinese(c.use.zh,plain(c.use.zh).length>17?15:17,width,{gap:!shown}),shown?wordRows([c.word],true):second(c.use.en,13,{lineLimit:2,...LEFT}));
 const line=gap=>chinese(tag(c.read,[c.word]),15,width,{gap}),w=c.word,side=290 - wide(w.zh)*34;
 if(c.type==="E"&&!shown){const en=fit(ask(w.en),82);return VStack(col,t(en,en.length>56?13:en.length>24?15:20,"bold",{lineLimit:2,...LEFT}),line(true));}
-if(side>90&&tw(w.py,15)*1.08<side - 8&&tw(w.en,13)<side - 14)return VStack(col,HStack({spacing:12},t(w.zh,34,"bold",{color:GOLD,accentable:true,fixedSize:true}),VStack({align:"leading",spacing:2,hidden:!shown,...LEFT},t(w.py,15,"semibold"),second(w.en,13))),line());
-const f=[28,20,17].find(f=>wide(w.zh)*f + tw(w.py,15)*1.06 + 14<296),en=fit(w.en,82);
-return VStack({...col,spacing:4},HStack({spacing:10,align:"baseline",...LEFT},t(w.zh,f??17,"bold",{color:GOLD,accentable:true,fixedSize:true}),t(w.py,f?15:13,"semibold",{hidden:!shown,minScale:0.7})),second(en,13,{lineLimit:2,lineGap:0,hidden:!shown,...LEFT}),tw(en,13)<285||f<28&&en.length<90&&f<20?line():null);
+if(side>90&&tw(w.py,15)*1.08<side - 8&&tw(w.en,13)<side - 14)return VStack({...col,spacing:3},HStack({spacing:12,padding:{top:4}},t(w.zh,34,"bold",{color:GOLD,accentable:true,fixedSize:true}),VStack({align:"leading",spacing:2,hidden:!shown,...LEFT},t(w.py,15,"semibold"),second(w.en,13))),line());
+const f=[20,17].find(f=>wide(w.zh)*f + tw(w.py,15)*1.06 + 14<296),en=fit(w.en,82);
+return VStack({...col,spacing:2},HStack({spacing:10,align:"baseline",...LEFT},t(w.zh,f??17,"bold",{color:GOLD,accentable:true,fixedSize:true}),t(w.py,f?15:13,"semibold",{hidden:!shown,minScale:0.7})),second(en,13,{lineLimit:2,lineGap:0,hidden:!shown,...LEFT}),tw(en,13)<285||f<20&&en.length<90?line():null);
 };
 const large=(c,shown,width)=>{
 const col={align:"leading",spacing:12,...FULL,frameAlign:"leading"};
 if(c.type==="R"){
 const near=k=>{let i=c.i;do i +=k;while(c.L.reads[i]?.text===c.read.text);return second(c.L.reads[i]?.text??" ",15,{hidden:!c.L.reads[i],...LEFT});};
-const now=chinese(tag(c.read,c.read.words),big(tag(c.read,c.read.words),width),width),foot=VStack({align:"leading",spacing:4,padding:{top:4},...LEFT},wordRows(c.read.words,shown));
-return c.read.en?VStack(col,now,foot,VStack({spacing:0,...LEFT,...(shown?{}:{background:WELL,cornerRadius:5})},second(c.read.en,15,{lineLimit:2,hidden:!shown,...LEFT}))):VStack(col,near(-1),now,near(1),foot);
+const now=chinese(tag(c.read,c.read.words),big(tag(c.read,c.read.words),width),width),foot=VStack({align:"leading",spacing:rowsOf(c.read.words)>2?2:4,padding:{top:4},...LEFT},wordRows(c.read.words,shown));
+return c.read.en?VStack({...col,spacing:rowsOf(c.read.words)+(tw(c.read.en,15)>280?2:1)>3?8:12},now,foot,VStack({spacing:0,...LEFT,...(shown?{}:{background:WELL,cornerRadius:5})},second(c.read.en,15,{lineLimit:2,hidden:!shown,...LEFT}))):VStack({...col,spacing:rowsOf(c.read.words)>2?7:12},near(-1),now,near(1),foot);
 }
 if(c.type==="S"&&!shown)return VStack(col,t(c.use.en,20,"bold",{lineLimit:3,...LEFT}),second("With the word for: " + brief(c.word.en),15,{lineLimit:2,...LEFT}));
 if(c.use)return VStack(col,chinese(c.use.zh,big(c.use.zh,width),width,{gap:!shown}),second(c.use.en,15,{lineLimit:2,...LEFT}),VStack({hidden:!shown,...LEFT},wordRows([c.word],true)));
@@ -256,7 +256,13 @@ return VStack({...col,spacing:14},t(w.zh,sized(w.zh,width,[48,34,28,20]),"bold",
 };
 const AFTER=BASE + LESSONS.length<ALL?"Next: lesson " +(BASE + LESSONS.length + 1):"Course finished";
 const tile=v=>ZStack({width:32,height:32,background:INK,cornerRadius:10},t(v.L.n,15,"bold",{color:GROUND,label:"Lesson " + v.L.n}));
-const track=v=>ZStack({align:"leading",...WIDE,height:6,label:place(v)},Capsule({height:6,...WIDE,fill:{color:INK,opacity:0.2}}),HStack({spacing:0},Capsule({height:6,fill:GOLD,width:Math.max(Math.round(v.width*(v.i + 1)/ v.cards.length),6)}),Spacer({minLength:0})));
+const track=(v,under=2)=>{
+const n=v.cards.length,parts=Math.min(n,9),w=(v.width + 3)/ parts,start=p=>Math.round(p*n / parts);
+return HStack({spacing:0,height:32,margin:{bottom:under>8?-under:0,trailing:-3}},range(parts,p=>{
+const a=start(p),full=Math.min((v.i + 1 - a)/(start(p + 1)- a),1);
+return Button({action:"jump",args:{i:a},label:(full<=0?"Go to ":full<1||v.i<start(p + 1)&&v.i>=a?"At " + place(v)+ ", go to ":"Back to ")+ ITEM[v.card.type]+ " " +(a + 1)},ZStack({align:"bottomLeading",width:w,height:32,padding:{bottom:under}},Capsule({width:w - 3,height:6,fill:{color:INK,opacity:0.2}}),full>0?Capsule({width:Math.max(full*(w - 3),6),height:6,fill:GOLD}):null));
+}));
+};
 const lesson=(v,...label)=>Button({action:"menu",label:"Lesson " + v.L.n + ", " + v.L.zh + ". Choose another lesson"},HStack(...label));
 const down=text=>HStack({spacing:3},text,Icon("caret-down",{font:11,weight:"bold",color:INK}));
 const top=(ctx,v)=>lesson(v,{spacing:12,height:36,...LEFT},tile(v),VStack({align:"leading",spacing:2,...LEFT},down(t(v.L.zh,17,"semibold",{minScale:0.7})),
@@ -283,7 +289,7 @@ number:{title:"Days per lesson",type:"number",min:1,max:7,step:1,default:7,reloa
 refreshMinutes:720,
 load(ctx){const{option,number}=settingsOf(ctx),course=option + "/" + number;if(ctx.state.first?.course !==course)ctx.state.first={course,day:dayNumber(ctx.now)};},
 timeline(ctx){const d=new Date(ctx.now);return[1,2,3].map(k=>({at:new Date(d.getFullYear(),d.getMonth(),d.getDate()+ k).getTime()+ 1000,state:{}}));},
-leftOut:{small:["cover","menu","close","page","pick"],medium:["show"],large:["show"],extraLarge:["show"]},
+leftOut:{small:["jump","cover","menu","close","page","pick"],medium:["show"],large:["show"],extraLarge:["show"]},
 actions:{
 show(ctx){go(ctx,v=>v.i,true);},
 next(ctx){go(ctx,v=>v.i + 1);},
@@ -292,6 +298,7 @@ menu(ctx){const v=view(ctx);ctx.state.menu=v.menu<0?{family:ctx.family,day:v.now
 close(ctx){ctx.state.menu=null;},
 page(ctx,{at}){if(ctx.state.menu)ctx.state.menu={...ctx.state.menu,at};},
 pick(ctx,{n}){const v=view(ctx);if(n !==v.L.n||v.over||v.wait){ctx.state.picked={course:v.course,n,day:v.now};ctx.state.pos=null;}ctx.state.menu=null;},
+jump(ctx,{i}){go(ctx,()=>i);},
 cover(ctx){const{shut}=view(ctx);go(ctx,v=>v.i);ctx.state.cover=!shut;},
 },
 render(ctx){
@@ -299,9 +306,9 @@ const f=ctx.family,room=ctx.width - 40,v=view(ctx),c=v.card,col={...root,align:"
 v.width=room;
 if(f==="small")return VStack(col,v.wait&&!v.open?second("Starts " + sayDate(ctx,v.wait,true),13,{minScale:0.8,padding:{bottom:4}}):null,small(c,v.open,room),HStack({spacing:8,margin:out},buttons(v,"small")));
 if(v.menu>=0&&f==="medium")return VStack(col,menuOf(v,room,true));
-if(f==="medium")return VStack(col,HStack({spacing:8,height:32},lesson(v,{spacing:8,height:32,...LEFT},tile(v),VStack({align:"leading",spacing:2,...LEFT},down(t("Lesson " + v.L.n,13,"semibold")),second(v.over?"Finished":v.wait?"From " + sayDate(ctx,v.wait):ITEM[c.type][0].toUpperCase()+ ITEM[c.type].slice(1)+ " " + place(v).replace(" of ","/"),13,v.wait?{minScale:0.7}:{}))),HStack({spacing:8,width:172,margin:{trailing:-4}},buttons(v,"medium"))),HStack({height:7}),medium(c,shown,room),HStack({height:4}),track(v));
-if(f==="extraWide"){const w=v.width=Math.floor((room - 32)/ 2);return HStack({...root,spacing:32,align:"top"},VStack({align:"leading",spacing:12,width:w,maxHeight:"infinity",frameAlign:"topLeading"},top(ctx,v),Spacer({minLength:0}),course(ctx,v,w)),VStack({align:"leading",spacing:0,width:w,maxHeight:"infinity"},...(v.menu>=0?[menuOf(v,w)]:[large(c,shown,w),track(v),HStack({height:12}),HStack({spacing:8,margin:out},buttons(v,"large"))])));}
-return VStack(col,v.menu>=0?menuOf(v,room):[top(ctx,v),HStack({height:12}),large(c,shown,room),HStack({height:8}),track(v),HStack({height:10}),HStack({spacing:8,margin:out},buttons(v,"large"))],f==="extraLarge"?VStack({padding:{top:20}},course(ctx,v,room)):null);
+if(f==="medium")return VStack(col,HStack({spacing:8,height:32},lesson(v,{spacing:8,height:32,...LEFT},tile(v),VStack({align:"leading",spacing:2,...LEFT},down(t("Lesson " + v.L.n,13,"semibold")),second(v.over?"Finished":v.wait?"From " + sayDate(ctx,v.wait):ITEM[c.type][0].toUpperCase()+ ITEM[c.type].slice(1)+ " " + place(v).replace(" of ","/"),13,v.wait?{minScale:0.7}:{}))),HStack({spacing:8,width:172,margin:{trailing:-4}},buttons(v,"medium"))),HStack({height:1}),medium(c,shown,room),track(v,12));
+if(f==="extraWide"){const w=v.width=Math.floor((room - 32)/ 2);return HStack({...root,spacing:32,align:"top"},VStack({align:"leading",spacing:12,width:w,maxHeight:"infinity",frameAlign:"topLeading"},top(ctx,v),Spacer({minLength:0}),course(ctx,v,w)),VStack({align:"leading",spacing:0,width:w,maxHeight:"infinity"},...(v.menu>=0?[menuOf(v,w)]:[large(c,shown,w),track(v),HStack({height:8}),HStack({spacing:8,margin:out},buttons(v,"large"))])));}
+return VStack(col,v.menu>=0?menuOf(v,room):[top(ctx,v),HStack({height:8}),large(c,shown,room),track(v),HStack({height:8}),HStack({spacing:8,margin:out},buttons(v,"large"))],f==="extraLarge"?VStack({padding:{top:20}},course(ctx,v,room)):null);
 },
 extraWide:ctx=>widget.render(ctx),
 lockScreen:{
@@ -351,7 +358,7 @@ function draw(n, inside, gap) {
     p.data.forEach((on, i) => { const d = document.createElement("i"), r = w * (1 - p.gap); Object.assign(d.style, { width: px(r), height: px(r), borderRadius: px(r * 0.3), background: on ? paint(p.color) : "#FFFFFF1F", boxShadow: i === p.today ? "0 0 0 2px #8F1520, 0 0 0 3.5px #FFFFFF" : "none" }); e.append(d); });
   } else {
     const row = type === "HStack", z = type === "ZStack", at = p.frameAlign ?? "center", down = /^top/.test(at) ? "flex-start" : /^bottom/.test(at) ? "flex-end" : "center", over = /eading$/.test(at) ? "flex-start" : /railing$/.test(at) ? "flex-end" : "center";
-    if (z) Object.assign(s, { display: "grid", alignItems: "center", justifyItems: p.align === "leading" ? "start" : "center" });
+    if (z) Object.assign(s, { display: "grid", alignItems: /^bottom/.test(p.align) ? "end" : "center", justifyItems: /eading$/.test(p.align) ? "start" : "center" });
     else Object.assign(s, { display: "flex", flexDirection: row ? "row" : "column", gap: px(p.spacing ?? 8), alignItems: cross[p.align ?? "center"], justifyContent: row ? over : down });
     for (const c of children) { const k = draw(typeof c === "object" ? c : Text(c), type === "Button" ? "VStack" : type, gap); if (z) { k.style.gridArea = "1 / 1"; if (grows(c)) k.style.justifySelf = "stretch"; } e.append(k); }
     if (type === "Button") { e.type = "button"; e.dataset.action = p.action; e.dataset.args = JSON.stringify(p.args ?? {}); s.alignItems = "stretch"; const label = children[0]; if (!wideNow) s.flexShrink = 0; const icon = label.children.find(c => c.type === "Icon"); if (icon) e.setAttribute("aria-label", icon.props.label); }
