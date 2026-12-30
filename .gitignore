@@ -1,0 +1,4 @@
+my-book/
+my-out/
+__pycache__/
+.DS_Store

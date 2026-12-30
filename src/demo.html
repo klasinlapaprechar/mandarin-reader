@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mandarin Reader demo</title>
+<meta name="description" content="Try the Mandarin Reader widget in the browser: tap through any of its 48 lessons.">
+<style>
+:root { color-scheme: light dark; --ground: light-dark(#FFFFFF, #181313); --panel: light-dark(#FFFFFF, #2A2020); --ink: light-dark(#241012, #F6EDE9); --soft: light-dark(#6B5355, #C2AFAC); --line: light-dark(#DCCBCB, #57413F); --red: light-dark(#8F1520, #FFDC93); --on: light-dark(#FFFFFF, #2B1500); --stage: light-dark(#FFDC93, #B98A34); --tabs: light-dark(#FFF3D6, #E9CB8C); }
+:root[data-theme=light] { color-scheme: light; }
+:root[data-theme=dark] { color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", "PingFang SC", "Noto Sans SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif; }
+main { padding: 24px 0 40px; display: grid; gap: 20px; grid-template-areas: "head" "stage" "controls" "foot"; grid-template-columns: minmax(0, 1fr); }
+header, #controls, footer { padding: 0 max(16px, env(safe-area-inset-left)); width: 100%; max-width: 560px; margin: 0 auto; }
+header { grid-area: head; }
+h1 { font-size: 28px; line-height: 1.2; margin: 0 0 6px; letter-spacing: -0.01em; }
+p { margin: 0; color: var(--soft); max-width: 46ch; }
+a { color: var(--red); }
+#stage { grid-area: stage; display: grid; gap: 16px; grid-template-columns: minmax(0, 445px); justify-content: center; justify-items: center; align-content: start; min-width: 0; padding: 16px 16px 24px; background: var(--stage); }
+#controls { grid-area: controls; display: grid; gap: 20px; align-content: start; min-width: 0; }
+footer { grid-area: foot; font-size: 14px; }
+.sizes { display: flex; background: var(--tabs); border-radius: 12px; padding: 4px; width: 100%; max-width: 445px; }
+.sizes button { flex: 1; min-height: 40px; border: 0; border-radius: 9px; background: none; color: #5A2A12; font: inherit; font-size: 15px; cursor: pointer; }
+.sizes button[aria-pressed=true] { background: #8F1520; color: #FFFFFF; font-weight: 600; }
+.name { display: block; font-size: 15px; font-weight: 600; margin-bottom: 8px; }
+.days { display: flex; gap: 6px; }
+.days button { flex: 1 1 0; min-width: 0; min-height: 56px; padding: 6px 2px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--ink); font: inherit; cursor: pointer; line-height: 1.25; }
+.days b { display: block; font-size: 17px; }
+.days span { display: block; font-size: 12px; color: var(--soft); }
+.days button[aria-pressed=true] { background: var(--red); border-color: var(--red); color: var(--on); }
+.days button[aria-pressed=true] span { color: inherit; }
+#says { margin-top: 8px; font-size: 15px; min-height: 3em; }
+.two { display: grid; grid-template-columns: minmax(0, 1fr) 124px; gap: 12px; }
+select { width: 100%; min-height: 44px; padding: 0 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--ink); font: inherit; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+#widget :focus-visible { outline-color: #FFDC93; }
+#widget { position: relative; overflow: hidden; border-radius: 24px; padding: 16px; display: flex; text-align: left; -webkit-user-select: none; user-select: none; }
+#widget * { min-width: 0; }
+#widget button { all: unset; box-sizing: border-box; display: flex; cursor: pointer; border-radius: 99px; -webkit-tap-highlight-color: transparent; }
+#widget button:active { opacity: 0.6; }
+#widget button:focus-visible { outline: 3px solid #FFDC93; outline-offset: 2px; }
+@media (min-width: 860px) {
+  main { min-height: 100vh; padding: 0; gap: 32px 0; grid-template-areas: "head stage" "controls stage" "foot stage"; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr; }
+  header, #controls, footer { padding: 0 48px; }
+  header { padding-top: 56px; }
+  footer { padding-bottom: 40px; }
+  #stage { padding: 56px 32px; }
+  h1 { font-size: 44px; line-height: 1.05; margin-bottom: 12px; }
+}
+@media (max-width: 350px) { .days { gap: 4px; } .days button { padding: 6px 0; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Mandarin Reader</h1>
+    <p>The real widget code, running in your browser. Tap its buttons, or use the arrow keys.</p>
+  </header>
+  <section id="stage" aria-label="The widget">
+    <div class="sizes" role="group" aria-label="Widget size"></div>
+    <div id="widget"></div>
+  </section>
+  <section id="controls" aria-label="Schedule">
+    <div>
+      <span class="name" id="dayname">Day of the lesson</span>
+      <div class="days" role="group" aria-labelledby="dayname"></div>
+      <p id="says" aria-live="polite"></p>
+    </div>
+    <div class="two">
+      <label><span class="name">Lesson</span><select id="lesson"></select></label>
+      <label><span class="name">Days per lesson</span><select id="pace"></select></label>
+    </div>
+  </section>
+  <footer>
+    <p>On the iPhone the calendar moves the days and lessons, and you only tap through the lines. The sentences retell a textbook in new words. <a href="https://github.com/klasinlapaprechar/mandarin-reader#get-the-widget">Get the widget</a></p>
+  </footer>
+</main>
+<script>
+// A small stand-in for the iPhone: it draws the widget's tree with flexbox. build.py puts the code of the widget into engine().
+const node = type => (...args) => {
+  const props = {}, children = [];
+  const take = a => { if (a == null || a === false || a === true) return; if (Array.isArray(a)) a.forEach(take); else if (typeof a === "object" && !a.type) Object.assign(props, a); else children.push(a); };
+  args.forEach(take); return { type, props, children };
+};
+const [Text, VStack, HStack, ZStack, Button, Icon, Capsule, Dots, Spacer, Gauge, Progress] = ["Text", "VStack", "HStack", "ZStack", "Button", "Icon", "Capsule", "Dots", "Spacer", "Gauge", "Progress"].map(node);
+const { widget, LESSONS, STEPS, SPLIT } = (function engine() {
+  let widget;
+/*@@WIDGET@@*/
+  return { widget, LESSONS, STEPS, SPLIT };
+})();
+
+const dark = matchMedia("(prefers-color-scheme: dark)"), night = () => { const set = document.documentElement.dataset.theme; return set ? set === "dark" : dark.matches; };
+const paint = c => {
+  if (typeof c === "string") return c;
+  if (c.linear) return "linear-gradient(" + c.linear.map(paint) + ")";
+  if (c.light) return paint(night() ? c.dark : c.light);
+  return `color-mix(in srgb, ${paint(c.color)} ${c.opacity * 100}%, transparent)`;
+};
+const px = n => n + "px", INFINITE = "infinity";
+const sides = (p, f) => { const v = typeof p === "number" ? { top: p, bottom: p, leading: p, trailing: p } : { top: p.top ?? p.vertical ?? 0, bottom: p.bottom ?? p.vertical ?? 0, leading: p.leading ?? p.horizontal ?? 0, trailing: p.trailing ?? p.horizontal ?? 0 }; f(v); };
+const cross = { leading: "flex-start", trailing: "flex-end", center: "center", top: "flex-start", bottom: "flex-end", baseline: "baseline" };
+const WEIGHT = { regular: 400, medium: 500, semibold: 600, bold: 700 };
+
+// A stack grows sideways when something in it does
+const grows = n => typeof n === "object" && n.props.width == null && (n.props.maxWidth === INFINITE || n.type === "Spacer" || /Stack|Button/.test(n.type) && n.children.some(grows));
+
+function draw(n, inside, gap) {
+  const { type, props: p, children } = n, e = document.createElement(type === "Button" ? "button" : type === "Text" ? "span" : "div"), s = e.style;
+  gap = p.lineGap ?? gap;
+  const wideNow = grows(n);
+  if (type === "Text") {
+    const size = p.font ?? 17, one = p.lineLimit === 1;
+    e.textContent = children.join(""); e.dataset.min = p.minScale ?? 0.8;
+    Object.assign(s, { fontSize: px(size), fontWeight: WEIGHT[p.weight] ?? 400, overflow: "hidden" });
+    if (one) Object.assign(s, { lineHeight: px(size * 1.2), whiteSpace: "nowrap", textOverflow: "ellipsis" });
+    else Object.assign(s, { lineHeight: px(size * 1.2 + gap), margin: px(-gap / 2) + " 0", display: "-webkit-box", webkitBoxOrient: "vertical", webkitLineClamp: p.lineLimit ?? "none" });
+    if (p.fixedSize) s.overflow = "visible";
+  } else if (type === "Icon") {
+    e.innerHTML = '<svg width="17" height="17" viewBox="0 0 17 17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 3.5 5.5 8.5l5 5"/></svg>'; s.display = "flex";
+  } else if (type === "Capsule") { s.borderRadius = "99px"; s.background = paint(p.fill); s.flexShrink = 0; }
+  else if (type === "Spacer") { s.flex = "1 1 0"; s.minWidth = px(p.minLength ?? 8); }
+  else if (type === "Dots") {
+    const w = p.width / p.columns; Object.assign(s, { display: "grid", gridTemplateColumns: `repeat(${p.columns}, 1fr)`, alignItems: "center", justifyItems: "center" });
+    p.data.forEach((on, i) => { const d = document.createElement("i"), r = w * (1 - p.gap); Object.assign(d.style, { width: px(r), height: px(r), borderRadius: px(r * 0.3), background: on ? paint(p.color) : "#FFFFFF1F", boxShadow: i === p.today ? "0 0 0 2px #8F1520, 0 0 0 3.5px #FFFFFF" : "none" }); e.append(d); });
+  } else {
+    const row = type === "HStack", z = type === "ZStack", at = p.frameAlign ?? "center", down = /^top/.test(at) ? "flex-start" : /^bottom/.test(at) ? "flex-end" : "center", over = /eading$/.test(at) ? "flex-start" : /railing$/.test(at) ? "flex-end" : "center";
+    if (z) Object.assign(s, { display: "grid", alignItems: "center", justifyItems: p.align === "leading" ? "start" : "center" });
+    else Object.assign(s, { display: "flex", flexDirection: row ? "row" : "column", gap: px(p.spacing ?? 8), alignItems: cross[p.align ?? "center"], justifyContent: row ? over : down });
+    for (const c of children) { const k = draw(typeof c === "object" ? c : Text(c), type === "Button" ? "VStack" : type, gap); if (z) { k.style.gridArea = "1 / 1"; if (grows(c)) k.style.justifySelf = "stretch"; } e.append(k); }
+    if (type === "Button") { e.type = "button"; e.dataset.action = p.action; s.alignItems = "stretch"; const label = children[0]; if (!wideNow) s.flexShrink = 0; const icon = label.children.find(c => c.type === "Icon"); if (icon) e.setAttribute("aria-label", icon.props.label); }
+  }
+  if (p.padding) sides(p.padding, v => { s.padding = [v.top, v.trailing, v.bottom, v.leading].map(px).join(" "); });
+  if (p.margin) sides(p.margin, v => { s.margin = [v.top, v.trailing, v.bottom, v.leading].map(px).join(" "); });
+  if (p.width != null) { s.width = px(p.width); s.flexShrink = 0; if (type === "Text" && p.frameAlign === "leading") s.overflow = "visible"; }
+  if (p.height != null) { s.height = px(p.height); if (inside === "VStack") s.flexShrink = 0; }
+  if (wideNow && type !== "Spacer") { if (inside === "VStack") s.alignSelf = "stretch"; else s.flex = "1 1 0"; }
+  if (p.maxHeight === INFINITE) { if (inside === "VStack") s.flex = "1 1 0"; else s.alignSelf = "stretch"; if (inside === "VStack") s.minHeight = 0; }
+  else if (inside === "VStack") s.flexShrink = 0;
+  if (p.fixedSize) s.flexShrink = 0;
+  if (p.color && type !== "Dots") s.color = paint(p.color);
+  if (p.background) s.background = paint(p.background);
+  if (p.clip === "capsule") s.borderRadius = "99px";
+  if (p.cornerRadius) s.borderRadius = px(p.cornerRadius);
+  if (p.border) s.boxShadow = `inset 0 0 0 ${p.border.width}px ${paint(p.border.color)}`;
+  if (p.hidden) s.visibility = "hidden";
+  if (p.label && type !== "Icon") { e.setAttribute("role", "img"); e.setAttribute("aria-label", p.label); }
+  return e;
+}
+// Text that is too long gets smaller, as on the iPhone
+const shrink = box => box.querySelectorAll("span[data-min]").forEach(e => {
+  if (e.style.overflow === "visible") return;
+  const full = parseFloat(e.style.fontSize), least = +e.dataset.min, over = () => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 2;
+  for (let k = 0.95; k >= least - 0.001 && over(); k -= 0.05) e.style.fontSize = px(full * k);
+});
+
+// The page: what the person picked, and what the calendar would say then
+const SIZES = { small: [162, 162, "Small"], medium: [342, 162, "Medium"], large: [342, 358, "Large"], extraLarge: [342, 554, "Tall"] };
+const pick = { size: "large", day: 0, lesson: 1, pace: 7 }, state = JSON.parse(JSON.stringify(widget.initialState));
+const $ = q => document.querySelector(q), box = $("#widget");
+const context = () => {
+  const today = new Date(), now = new Date(today.getFullYear(), today.getMonth(), today.getDate() + pick.day, 12), two = n => String(n).padStart(2, "0"), L = LESSONS[pick.lesson - 1];
+  return { state, family: pick.size, width: SIZES[pick.size][0], height: SIZES[pick.size][1], now: +now, locale: "en-US", settings: { date: `${today.getFullYear()}-${two(today.getMonth() + 1)}-${two(today.getDate())}`, option: L.n + " · " + L.zh, number: pick.pace } };
+};
+const stepsOf = day => { const before = SPLIT[pick.pace].slice(0, day).reduce((a, b) => a + b, 0); return STEPS.slice(before, before + SPLIT[pick.pace][day]); };
+const SHORT = { R: "Read", W: "Cards", E: "Cards", C: "New", S: "New" };
+const LONG = { R: "Read the lesson line by line. New words are in gold.", W: "Flashcards, from Chinese to English.", E: "Flashcards, from English to Chinese.", C: "New sentences: fill the gap.", S: "New sentences: say them in Chinese." };
+const each = list => [...new Set(list)];
+
+function show() {
+  const [w, h] = SIZES[pick.size], ctx = context(), tree = widget.render(ctx), held = box.contains(document.activeElement) ? [...box.querySelectorAll("button")].indexOf(document.activeElement) : -1;
+  const zoom = Math.min($(".sizes").clientWidth / 342, 1.3);
+  Object.assign(box.style, { width: px(w), height: px(h), zoom, background: paint(tree.props.containerBackground) });
+  box.replaceChildren(draw(tree, "HStack", 0)); shrink(box);
+  if (held >= 0) box.querySelectorAll("button")[held]?.focus({ preventScroll: true });
+}
+function controls() {
+  $(".sizes").replaceChildren(...Object.entries(SIZES).map(([id, [, , name]]) => button(name, pick.size === id, () => { pick.size = id; })));
+  $(".days").replaceChildren(...SPLIT[pick.pace].map((_, day) => { const b = button("", pick.day === day, () => { pick.day = day; }), big = document.createElement("b"), word = document.createElement("span"); big.textContent = day + 1; word.textContent = each([...stepsOf(day)].map(x => SHORT[x])).join(", "); b.append(big, word); b.setAttribute("aria-label", "Day " + (day + 1) + ", " + word.textContent); return b; }));
+  $("#says").textContent = each([...stepsOf(pick.day)].map(x => LONG[x])).join(" ");
+}
+function button(text, on, act) {
+  const b = document.createElement("button"); b.type = "button"; b.textContent = text; b.setAttribute("aria-pressed", on);
+  b.onclick = () => { const group = b.parentNode, i = [...group.children].indexOf(b); act(); controls(); show(); group.children[i].focus({ preventScroll: true }); }; return b;
+}
+const act = name => { widget.actions[name](Object.assign(context(), { state })); show(); };
+box.addEventListener("click", e => { const b = e.target.closest("[data-action]"); if (b) act(b.dataset.action); });
+addEventListener("keydown", e => {
+  if (e.target.closest("select") || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === "ArrowLeft") act("back");
+  else if (e.key === "ArrowRight" || e.key === " " && !e.target.closest("button, a")) act(box.querySelectorAll("[data-action]")[1].dataset.action);
+  else return;
+  e.preventDefault();
+});
+$("#lesson").append(...LESSONS.map(L => new Option(L.n + ". " + L.zh + "  " + L.en, L.n)));
+$("#pace").append(...[1, 2, 3, 4, 5, 6, 7].map(n => new Option(n, n, n === 7, n === 7)));
+$("#lesson").onchange = e => { pick.lesson = +e.target.value; pick.day = 0; state.pos = null; controls(); show(); };
+$("#pace").onchange = e => { pick.pace = +e.target.value; pick.day = 0; state.pos = null; controls(); show(); };
+dark.addEventListener("change", show); new MutationObserver(show).observe(document.documentElement, { attributeFilter: ["data-theme"] }); addEventListener("resize", show);
+controls(); show();
+</script>
+</body>
+</html>

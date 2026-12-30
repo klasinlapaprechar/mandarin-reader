@@ -2,9 +2,11 @@
 
 A Claude widget for the iPhone and iPad Home Screen that teaches vocabulary from a 48-lesson intermediate Mandarin course, one lesson a week.
 
-<p align="center"><a href="docs/demo.mp4"><img src="docs/demo.gif" width="360" alt="Demo: reading a sentence, flashcards, new context, and 48 lessons filling up"></a></p>
+<p align="center"><a href="https://klasinlapaprechar.github.io/mandarin-reader/"><img src="docs/demo.png" width="640" alt="The demo page: the widget with a sentence of lesson 1, and controls for size, day, lesson and pace"></a></p>
 
-<p align="center"><a href="docs/demo.mp4">Watch the demo with sound</a> · <a href="#get-the-widget">Get the widget</a></p>
+<p align="center"><b><a href="https://klasinlapaprechar.github.io/mandarin-reader/">Try the interactive demo</a></b> · <a href="#get-the-widget">Get the widget</a></p>
+
+The demo runs the widget's own code in your browser: tap through any of the 48 lessons, in every size. It is a single file, so you can also download [`docs/index.html`](docs/index.html) and open it offline.
 
 The calendar picks the lesson and the work of the day. You only tap back and forth through the lines.
 
@@ -20,7 +22,7 @@ A week a lesson is the default. You can choose another pace, see [Settings](#set
 
 The lesson order, topics and choice of words follow *A New China: An Intermediate Reader of Modern Chinese* (Princeton University Press). The page numbers in the widget point to that book.
 
-**No text from the book is in this repository.** Every sentence, meaning and translation was newly written, and the sentences only retell each lesson in brief. For the full readings, get the book. This project is not connected with the authors or the publisher.
+**No text from the book is in this repository.** Every sentence, meaning and translation was newly written, and the sentences only retell each lesson in brief. For the full readings, get the book. If you own it, you can [build a widget from your own copy](#use-your-own-copy-of-the-book). This project is not connected with the authors or the publisher.
 
 ## Get the widget
 
@@ -49,7 +51,7 @@ In the Claude app, start a new chat, attach both files, and send:
 
 It starts at lesson 1 on the day you add it, and moves on at midnight.
 
-![Four sizes](docs/preview.png)
+![The four sizes: Tall, Medium, Large and Small](docs/preview.png)
 
 ## Settings
 
@@ -77,9 +79,20 @@ The lessons are plain text in `lessons/`:
 - A line with 4 fields is a reading sentence: new words in brackets, then the English, the pinyin with tone numbers (5 is neutral), and the meanings. Each lesson has 9, three a day.
 - A line with 2 fields is a new-context sentence that uses 1 word of the lesson. Each lesson has 6.
 
-Then run `python3 build.py`. It needs only Python 3 and writes `widget/widget.js`, which can be at most 64 KB. The readable code is in `src/widget.js`.
+Then run `python3 build.py`. It needs only Python 3, and writes `widget/widget.js` (64 KB at most) and the demo page, `docs/index.html`. The readable code is in `src/widget.js` and `src/demo.html`.
 
 Found a mistake in a tone or a sentence? Please open an issue.
+
+## Use your own copy of the book
+
+If you own the book, or study from another text, you can put its exact lines in a widget for yourself.
+
+1. Make a folder named `my-book` here and put one or more `.txt` files in it, in the format above. Number the lessons from 1.
+2. Cut long sentences into lines of up to 17 characters, with at most 3 new words each. A lesson can have as many reading lines as it needs, 3 or more.
+3. The English of a reading line can stay empty: `text with [words]||pinyin|meanings`. The Large size then shows the line before and the line after it instead.
+4. Run `python3 build.py my-book my-out`. If the text is too long for one widget, you get several, such as `my-out/1-24` and `my-out/25-48`. Add each one as a widget of its own, and give the later ones a later start date.
+
+Git ignores `my-book/` and `my-out/`, so that the text stays on your computer. Please don't upload text that belongs to a publisher.
 
 ## License
 
