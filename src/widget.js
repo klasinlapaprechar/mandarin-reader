@@ -80,7 +80,7 @@ const view = ctx => {
   const cards = types.flatMap(type => range(type === "R" ? L.reads.length : type === "C" || type === "S" ? L.uses.length : L.words.length, i => type + ":" + l + ":" + i));
   const key = l + "/" + day + "/" + n, mine = s.pos?.key === key ? s.pos : { i: L.cuts[before] ?? 0, open: false };   // reading opens at the lines of the day
   const i = Math.min(mine.i, cards.length - 1);
-  return { l, L, over: now - start > last, key, cards, i, open: mine.open, card: cardOf(cards[i]), wait: start > now ? start : 0, next: l < LESSONS.length ? start + (l - from + 1) * n : 0 };
+  return { l, L, over: now - start > last, key, cards, i, open: mine.open, card: cardOf(cards[i]), shut: !!s.cover && !mine.open && cards[i][0] === "R" && cardOf(cards[i]).read.words.length > 0, wait: start > now ? start : 0, next: l < LESSONS.length ? start + (l - from + 1) * n : 0 };
 };
 const go = (ctx, i, open = false) => { const v = view(ctx), n = v.cards.length; ctx.state.pos = { key: v.key, i: (i(v) + n) % n, open }; };
 const place = v => { const type = v.card.type, same = v.cards.filter(c => c[0] === type); return same.indexOf(v.cards[v.i]) + 1 + " of " + same.length; };
@@ -117,9 +117,10 @@ const plain = s => s.replace(/[\[\]]/g, "");
 
 // 2 buttons: back, and on. A card with a hidden side shows it first.
 const buttons = (v, size) => {
-  const { type } = v.card, hidden = !v.open && (type !== "R" || size === "small" && v.card.read.words.length > 0), tall = { height: { small: 36, medium: 32, large: 40 }[size] };
-  const words = !hidden ? "Next" + (size === "small" ? "" : " " + ITEM[type]) : size === "small" ? "Show" : type === "R" || type === "W" ? "Show meaning" : type === "C" ? "Show word" : "Show Chinese";
-  return [Button({ action: "back" }, HStack({ clip: "capsule", width: size === "medium" ? 40 : 44, border: { color: { color: INK, opacity: 0.25 }, width: 1 }, ...tall }, Icon("caret-left", { label: "Back 1 " + ITEM[type], font: 17, weight: "semibold", color: INK }))), main(words, hidden ? "show" : "next", tall)];
+  const { type } = v.card, hidden = !v.open && (type !== "R" || size === "small" && v.card.read.words.length > 0 || v.shut), tall = { height: { small: 36, medium: 32, large: 40 }[size] };
+  const words = !hidden ? "Next" + (size === "small" ? "" : " " + ITEM[type]) : size === "small" || size === "medium" && type === "R" ? "Show" : type === "R" || type === "W" ? "Show meaning" : type === "C" ? "Show word" : "Show Chinese";
+  const mark = (action, icon, label) => Button({ action }, HStack({ clip: "capsule", width: size === "medium" ? 40 : 44, border: { color: { color: INK, opacity: 0.25 }, width: 1 }, ...tall }, Icon(icon, { label, font: 17, weight: "semibold", color: INK })));
+  return [mark("back", "caret-left", "Back 1 " + ITEM[type]), type === "R" && size !== "small" ? mark("cover", v.shut ? "eye" : "eye-slash", v.shut ? "Uncover pinyin and English" : "Cover pinyin and English") : null, main(words, hidden ? "show" : "next", tall)];
 };
 
 // The card itself, in 3 sizes: s 122 wide, m and l 302 or more
@@ -129,10 +130,11 @@ const wordRows = (ws, shown, font = 15) => {
   if (font > 13 && ws.some(w => long(w, font))) font = 13;
   const near = ws.filter(w => !long(w, font)); let zh = Math.max(...near.map(w => zhs(w, font))), py = Math.max(...near.map(w => pys(w, font)));
   if (near.some(w => zh + py + 16 + tw(brief(w.en), 13) > 298)) zh = py = 0;   // no shared columns when one of them is too long for it
+  const flap = { background: WELL, cornerRadius: 5, ...LEFT }, side = (...cells) => shown ? cells : HStack({ spacing: 8, align: "baseline", ...flap }, cells);   // covered: a flap where the pinyin and English are
   return ws.map(w => {
     const l = long(w, font), a = zh || zhs(w, font), b = py || pys(w, font), en = l ? 290 : 298 - a - b - 16, says = [w.en, core(w.en), core(w.en).replace(/ \(.*\)$/, ""), core(w.en).split(" (")[0]].find(x => x && tw(x, 13) < en) ?? brief(w.en);
-    if (l) return VStack({ align: "leading", spacing: 0, ...LEFT }, HStack({ spacing: 8, align: "baseline", ...LEFT }, t(w.zh, font, "bold", { color: GOLD, fixedSize: true }), t(w.py, font, "regular", { fixedSize: true })), second(says, 13, { hidden: !shown, lineLimit: 2, lineGap: 0, ...LEFT }));
-    return HStack({ spacing: 8, align: "baseline", ...LEFT }, t(w.zh, font, "bold", { color: GOLD, width: a, frameAlign: "leading" }), t(w.py, font, "regular", { width: b, frameAlign: "leading" }), second(says, 13, { hidden: !shown, ...LEFT }));
+    if (l) return VStack({ align: "leading", spacing: 0, ...LEFT }, HStack({ spacing: 8, align: "baseline", ...LEFT }, t(w.zh, font, "bold", { color: GOLD, fixedSize: true }), side(t(w.py, font, "regular", { fixedSize: true, hidden: !shown }))), VStack({ spacing: 0, ...(shown ? LEFT : flap) }, second(says, 13, { hidden: !shown, lineLimit: 2, lineGap: 0, ...LEFT })));
+    return HStack({ spacing: 8, align: "baseline", ...LEFT }, t(w.zh, font, "bold", { color: GOLD, width: a, frameAlign: "leading" }), side(t(w.py, font, "regular", { width: b, frameAlign: "leading", hidden: !shown }), second(says, 13, { hidden: !shown, ...LEFT })));
   });
 };
 const small = (c, shown, width) => {
@@ -167,7 +169,7 @@ const large = (c, shown, width) => {
   if (c.type === "R") {   // the line with its translation or, with none, between the line before and the line after it
     const near = k => { let i = c.i; do i += k; while (c.L.reads[i]?.text === c.read.text); return second(c.L.reads[i]?.text ?? " ", 15, { hidden: !c.L.reads[i], ...LEFT }); };
     const now = chinese(tag(c.read, c.read.words), big(tag(c.read, c.read.words), width), width), foot = VStack({ align: "leading", spacing: 4, padding: { top: 4 }, ...LEFT }, wordRows(c.read.words, shown));
-    return c.read.en ? VStack(col, now, foot, second(c.read.en, 15, { lineLimit: 2, ...LEFT })) : VStack(col, near(-1), now, near(1), foot);
+    return c.read.en ? VStack(col, now, foot, VStack({ spacing: 0, ...LEFT, ...(shown ? {} : { background: WELL, cornerRadius: 5 }) }, second(c.read.en, 15, { lineLimit: 2, hidden: !shown, ...LEFT }))) : VStack(col, near(-1), now, near(1), foot);
   }
   if (c.type === "S" && !shown) return VStack(col, t(c.use.en, 20, "bold", { lineLimit: 3, ...LEFT }), second("With the word for: " + brief(c.word.en), 15, { lineLimit: 2, ...LEFT }));
   if (c.use) return VStack(col, chinese(c.use.zh, big(c.use.zh, width), width, { gap: !shown }), second(c.use.en, 15, { lineLimit: 2, ...LEFT }), VStack({ hidden: !shown, ...LEFT }, wordRows([c.word], true)));
@@ -185,7 +187,7 @@ const course = (ctx, v, width) => VStack({ align: "leading", spacing: 8, ...LEFT
 
 widget = {
   layout: 2,
-  initialState: { pos: null, first: null },
+  initialState: { pos: null, first: null, cover: false },
   perSettings: ["first"],
   settings: {
     date: { title: "Start date", type: "date", default: null },
@@ -196,17 +198,18 @@ widget = {
   // With no start date the course begins on the day that it is first shown
   load(ctx) { const { option, number } = settingsOf(ctx), course = option + "/" + number; if (ctx.state.first?.course !== course) ctx.state.first = { course, day: dayNumber(ctx.now) }; },
   timeline(ctx) { const d = new Date(ctx.now); return [1, 2, 3].map(k => ({ at: new Date(d.getFullYear(), d.getMonth(), d.getDate() + k).getTime() + 1000, state: {} })); },   // the schedule moves on at midnight
-  leftOut: { medium: ["show"], large: ["show"], extraLarge: ["show"] },   // reading shows its meaning at once there
+  leftOut: { small: ["cover"], medium: ["show"], large: ["show"], extraLarge: ["show"] },   // reading shows its meaning at once there
   actions: {
     show(ctx) { go(ctx, v => v.i, true); },
     next(ctx) { go(ctx, v => v.i + 1); },
     back(ctx) { go(ctx, v => v.i - 1); },
+    cover(ctx) { const { shut } = view(ctx); go(ctx, v => v.i); ctx.state.cover = !shut; },   // cover or uncover the pinyin and English of the reading
   },
   render(ctx) {
-    const f = ctx.family, room = ctx.width - 40, v = view(ctx), c = v.card, col = { ...root, align: "leading", spacing: 0 }, shown = v.open || c.type === "R", out = { horizontal: -4, bottom: -4 };
+    const f = ctx.family, room = ctx.width - 40, v = view(ctx), c = v.card, col = { ...root, align: "leading", spacing: 0 }, shown = v.open || c.type === "R" && !v.shut, out = { horizontal: -4, bottom: -4 };
     v.width = room;
     if (f === "small") return VStack(col, v.wait && !v.open ? second("Starts " + sayDate(ctx, v.wait, true), 13, { minScale: 0.8, padding: { bottom: 4 } }) : null, small(c, v.open, room), HStack({ spacing: 8, margin: out }, buttons(v, "small")));
-    if (f === "medium") return VStack(col, HStack({ spacing: 8, height: 32 }, tile(v), VStack({ align: "leading", spacing: 2, ...LEFT }, t("Lesson " + v.L.n, 13, "semibold"), second(v.over ? "Finished" : v.wait ? "From " + sayDate(ctx, v.wait, true) : ITEM[c.type][0].toUpperCase() + ITEM[c.type].slice(1) + " " + place(v).replace(" of ", "/"), 13)), HStack({ spacing: 8, width: c.type === "R" ? 134 : 178, margin: { trailing: -4 } }, buttons(v, "medium"))), HStack({ height: 7 }), medium(c, shown, room), HStack({ height: 4 }), track(v));
+    if (f === "medium") return VStack(col, HStack({ spacing: 8, height: 32 }, tile(v), VStack({ align: "leading", spacing: 2, ...LEFT }, t("Lesson " + v.L.n, 13, "semibold"), second(v.over ? "Finished" : v.wait ? "From " + sayDate(ctx, v.wait) : ITEM[c.type][0].toUpperCase() + ITEM[c.type].slice(1) + " " + place(v).replace(" of ", "/"), 13, v.wait ? { minScale: 0.7 } : {})), HStack({ spacing: 8, width: c.type === "R" ? 182 : 178, margin: { trailing: -4 } }, buttons(v, "medium"))), HStack({ height: 7 }), medium(c, shown, room), HStack({ height: 4 }), track(v));
     if (f === "extraWide") { const w = v.width = Math.floor((room - 32) / 2); return HStack({ ...root, spacing: 32, align: "top" }, VStack({ align: "leading", spacing: 12, width: w, maxHeight: "infinity", frameAlign: "topLeading" }, top(ctx, v), Spacer({ minLength: 0 }), course(ctx, v, w)), VStack({ align: "leading", spacing: 0, width: w, maxHeight: "infinity" }, large(c, shown, w), track(v), HStack({ height: 12 }), HStack({ spacing: 8, margin: out }, buttons(v, "large")))); }
     return VStack(col, top(ctx, v), HStack({ height: 12 }), large(c, shown, room), HStack({ height: 8 }), track(v), HStack({ height: 10 }), HStack({ spacing: 8, margin: out }, buttons(v, "large")), f === "extraLarge" ? VStack({ padding: { top: 20 } }, course(ctx, v, room)) : null);
   },

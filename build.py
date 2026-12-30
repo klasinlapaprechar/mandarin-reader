@@ -91,11 +91,23 @@ def pack(data):
     return "".join(ABC[n // 91] + ABC[n % 91] for n in (int(bits[i:i + 13], 2) for i in range(0, len(bits), 13)))
 
 
+def squeeze(text):
+    """Takes out the spaces that JavaScript does not need, outside of strings and patterns"""
+    keep = re.compile(r'"(?:[^"\\\n]|\\.)*"|`[^`]*`|(?<=[(,=:!&|?;{}\[] )/(?:[^/\\\n\[]|\\.|\[(?:[^\]\\\n]|\\.)*\])+/|(?<=[(!])/(?:[^/\\\n\[]|\\.|\[(?:[^\]\\\n]|\\.)*\])+/|^//.*$', re.M)
+    out, last = "", 0
+    for m in list(keep.finditer(text)) + [None]:
+        part = text[last:m.start() if m else len(text)]
+        out += re.sub(r" ?([{}()\[\],;:=?<>&|*]) ?", r"\1", part) + (m.group() if m else "")
+        last = m.end() if m else last
+    return out
+
+
 def code(part, total):
     # Comments and indents stay in src/widget.js: the packed file has to be small
     lines = [re.sub(r"   // .*$", "", line).strip() for line in (HERE / "src/widget.js").read_text("utf8").splitlines()]
     text = "// Mandarin Reader. Built by build.py from src/widget.js and the lesson files\n"
     text += "\n".join(line for line in lines if line and not line.startswith("//")) + "\n"
+    text = squeeze(text)
     text = text.replace("@@BASE@@", str(part[0][0] - 1)).replace("@@ALL@@", str(total)).replace("@@ABC@@", ABC)
     return text.replace("@@PACK@@", pack("\n#".join(rows for _, rows in part).encode("utf8")))
 

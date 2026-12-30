@@ -16,6 +16,8 @@ The calendar picks the lesson and the work of the day. You only tap back and for
 | Days 4–5 | Flashcards: Chinese to English, then English to Chinese |
 | Days 6–7 | The words in new situations: fill the gap, then say the whole sentence |
 
+**Cover the pinyin and English.** On reading lines, tap the eye button. The pinyin, the meanings and the translation flip out of sight and only the Chinese stays, line after line, until you tap the eye again. **Show** (or **Show meaning**) opens just the current line. The Small size always starts covered.
+
 A week a lesson is the default. You can choose another pace, see [Settings](#settings).
 
 ## Which book it follows

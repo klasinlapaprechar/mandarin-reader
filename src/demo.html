@@ -101,6 +101,8 @@ const paint = c => {
 const px = n => n + "px", INFINITE = "infinity";
 const sides = (p, f) => { const v = typeof p === "number" ? { top: p, bottom: p, leading: p, trailing: p } : { top: p.top ?? p.vertical ?? 0, bottom: p.bottom ?? p.vertical ?? 0, leading: p.leading ?? p.horizontal ?? 0, trailing: p.trailing ?? p.horizontal ?? 0 }; f(v); };
 const cross = { leading: "flex-start", trailing: "flex-end", center: "center", top: "flex-start", bottom: "flex-end", baseline: "baseline" };
+const EYE = '<path stroke-width="1.7" d="M1.5 8.5C3.2 5.3 5.6 3.8 8.5 3.8s5.3 1.500 7 4.700c-1.700 3.200-4.100 4.700-7 4.700s-5.300-1.500-7-4.700Z"/><circle stroke-width="1.7" cx="8.5" cy="8.5" r="2.100"/>';
+const DRAWN = { "caret-left": '<path d="M10.5 3.5 5.5 8.5l5 5"/>', eye: EYE, "eye-slash": EYE + '<path stroke-width="1.7" d="M3 2.500l11 12"/>' };
 const WEIGHT = { regular: 400, medium: 500, semibold: 600, bold: 700 };
 
 // A stack grows sideways when something in it does
@@ -118,7 +120,7 @@ function draw(n, inside, gap) {
     else Object.assign(s, { lineHeight: px(size * 1.2 + gap), margin: px(-gap / 2) + " 0", display: "-webkit-box", webkitBoxOrient: "vertical", webkitLineClamp: p.lineLimit ?? "none" });
     if (p.fixedSize) s.overflow = "visible";
   } else if (type === "Icon") {
-    e.innerHTML = '<svg width="17" height="17" viewBox="0 0 17 17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 3.5 5.5 8.5l5 5"/></svg>'; s.display = "flex";
+    e.innerHTML = '<svg width="17" height="17" viewBox="0 0 17 17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + DRAWN[children[0]] + '</svg>'; s.display = "flex";
   } else if (type === "Capsule") { s.borderRadius = "99px"; s.background = paint(p.fill); s.flexShrink = 0; }
   else if (type === "Spacer") { s.flex = "1 1 0"; s.minWidth = px(p.minLength ?? 8); }
   else if (type === "Dots") {
@@ -165,7 +167,7 @@ const context = () => {
 };
 const stepsOf = day => { const before = SPLIT[pick.pace].slice(0, day).reduce((a, b) => a + b, 0); return STEPS.slice(before, before + SPLIT[pick.pace][day]); };
 const SHORT = { R: "Read", W: "Cards", E: "Cards", C: "New", S: "New" };
-const LONG = { R: "Read the lesson line by line. New words are in gold.", W: "Flashcards, from Chinese to English.", E: "Flashcards, from English to Chinese.", C: "New sentences: fill the gap.", S: "New sentences: say them in Chinese." };
+const LONG = { R: "Read the lesson line by line. The eye button covers the pinyin and English.", W: "Flashcards, from Chinese to English.", E: "Flashcards, from English to Chinese.", C: "New sentences: fill the gap.", S: "New sentences: say them in Chinese." };
 const each = list => [...new Set(list)];
 
 function show() {
@@ -189,7 +191,7 @@ box.addEventListener("click", e => { const b = e.target.closest("[data-action]")
 addEventListener("keydown", e => {
   if (e.target.closest("select") || e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.key === "ArrowLeft") act("back");
-  else if (e.key === "ArrowRight" || e.key === " " && !e.target.closest("button, a")) act(box.querySelectorAll("[data-action]")[1].dataset.action);
+  else if (e.key === "ArrowRight" || e.key === " " && !e.target.closest("button, a")) act([...box.querySelectorAll("[data-action]")].pop().dataset.action);
   else return;
   e.preventDefault();
 });
