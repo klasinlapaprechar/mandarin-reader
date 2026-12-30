@@ -74,7 +74,7 @@ select { width: 100%; min-height: 44px; padding: 0 10px; border: 1px solid var(-
     </div>
   </section>
   <footer>
-    <p>On the iPhone the calendar moves the days and lessons, and you only tap through the lines. The sentences retell a textbook in new words. <a href="https://github.com/klasinlapaprechar/mandarin-reader#get-the-widget">Get the widget</a></p>
+    <p>On the iPhone the calendar moves the days and goes to the next lesson after a week. Tap the lesson in the widget to choose another. The sentences retell a textbook in new words. <a href="https://github.com/klasinlapaprechar/mandarin-reader#get-the-widget">Get the widget</a></p>
   </footer>
 </main>
 <script>
@@ -102,7 +102,7 @@ const px = n => n + "px", INFINITE = "infinity";
 const sides = (p, f) => { const v = typeof p === "number" ? { top: p, bottom: p, leading: p, trailing: p } : { top: p.top ?? p.vertical ?? 0, bottom: p.bottom ?? p.vertical ?? 0, leading: p.leading ?? p.horizontal ?? 0, trailing: p.trailing ?? p.horizontal ?? 0 }; f(v); };
 const cross = { leading: "flex-start", trailing: "flex-end", center: "center", top: "flex-start", bottom: "flex-end", baseline: "baseline" };
 const EYE = '<path stroke-width="1.7" d="M1.5 8.5C3.2 5.3 5.6 3.8 8.5 3.8s5.3 1.500 7 4.700c-1.700 3.200-4.100 4.700-7 4.700s-5.300-1.500-7-4.700Z"/><circle stroke-width="1.7" cx="8.5" cy="8.5" r="2.100"/>';
-const DRAWN = { "caret-left": '<path d="M10.5 3.5 5.5 8.5l5 5"/>', eye: EYE, "eye-slash": EYE + '<path stroke-width="1.7" d="M3 2.500l11 12"/>' };
+const DRAWN = { "caret-down": '<path d="M3.5 6.5l5 5 5-5"/>', "caret-right": '<path d="M6.5 3.500l5 5-5 5"/>', x: '<path d="M4 4l9 9M13 4l-9 9"/>', "caret-left": '<path d="M10.5 3.5 5.5 8.5l5 5"/>', eye: EYE, "eye-slash": EYE + '<path stroke-width="1.7" d="M3 2.500l11 12"/>' };
 const WEIGHT = { regular: 400, medium: 500, semibold: 600, bold: 700 };
 
 // A stack grows sideways when something in it does
@@ -114,13 +114,13 @@ function draw(n, inside, gap) {
   const wideNow = grows(n);
   if (type === "Text") {
     const size = p.font ?? 17, one = p.lineLimit === 1;
-    e.textContent = children.join(""); e.dataset.min = p.minScale ?? 0.8;
+    e.textContent = children.join(""); if (e.textContent.includes("\n")) s.whiteSpace = "pre-line"; e.dataset.min = p.minScale ?? 0.8;
     Object.assign(s, { fontSize: px(size), fontWeight: WEIGHT[p.weight] ?? 400, overflow: "hidden" });
     if (one) Object.assign(s, { lineHeight: px(size * 1.2), whiteSpace: "nowrap", textOverflow: "ellipsis" });
     else Object.assign(s, { lineHeight: px(size * 1.2 + gap), margin: px(-gap / 2) + " 0", display: "-webkit-box", webkitBoxOrient: "vertical", webkitLineClamp: p.lineLimit ?? "none" });
     if (p.fixedSize) s.overflow = "visible";
   } else if (type === "Icon") {
-    e.innerHTML = '<svg width="17" height="17" viewBox="0 0 17 17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + DRAWN[children[0]] + '</svg>'; s.display = "flex";
+    e.innerHTML = `<svg width="${p.font}" height="${p.font}" viewBox="0 0 17 17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">` + DRAWN[children[0]] + '</svg>'; s.display = "flex";
   } else if (type === "Capsule") { s.borderRadius = "99px"; s.background = paint(p.fill); s.flexShrink = 0; }
   else if (type === "Spacer") { s.flex = "1 1 0"; s.minWidth = px(p.minLength ?? 8); }
   else if (type === "Dots") {
@@ -131,7 +131,7 @@ function draw(n, inside, gap) {
     if (z) Object.assign(s, { display: "grid", alignItems: "center", justifyItems: p.align === "leading" ? "start" : "center" });
     else Object.assign(s, { display: "flex", flexDirection: row ? "row" : "column", gap: px(p.spacing ?? 8), alignItems: cross[p.align ?? "center"], justifyContent: row ? over : down });
     for (const c of children) { const k = draw(typeof c === "object" ? c : Text(c), type === "Button" ? "VStack" : type, gap); if (z) { k.style.gridArea = "1 / 1"; if (grows(c)) k.style.justifySelf = "stretch"; } e.append(k); }
-    if (type === "Button") { e.type = "button"; e.dataset.action = p.action; s.alignItems = "stretch"; const label = children[0]; if (!wideNow) s.flexShrink = 0; const icon = label.children.find(c => c.type === "Icon"); if (icon) e.setAttribute("aria-label", icon.props.label); }
+    if (type === "Button") { e.type = "button"; e.dataset.action = p.action; e.dataset.args = JSON.stringify(p.args ?? {}); s.alignItems = "stretch"; const label = children[0]; if (!wideNow) s.flexShrink = 0; const icon = label.children.find(c => c.type === "Icon"); if (icon) e.setAttribute("aria-label", icon.props.label); }
   }
   if (p.padding) sides(p.padding, v => { s.padding = [v.top, v.trailing, v.bottom, v.leading].map(px).join(" "); });
   if (p.margin) sides(p.margin, v => { s.margin = [v.top, v.trailing, v.bottom, v.leading].map(px).join(" "); });
@@ -141,19 +141,20 @@ function draw(n, inside, gap) {
   if (p.maxHeight === INFINITE) { if (inside === "VStack") s.flex = "1 1 0"; else s.alignSelf = "stretch"; if (inside === "VStack") s.minHeight = 0; }
   else if (inside === "VStack") s.flexShrink = 0;
   if (p.fixedSize) s.flexShrink = 0;
+  if (inside === "VStack" && !p.margin) s.maxWidth = "100%";
   if (p.color && type !== "Dots") s.color = paint(p.color);
   if (p.background) s.background = paint(p.background);
   if (p.clip === "capsule") s.borderRadius = "99px";
   if (p.cornerRadius) s.borderRadius = px(p.cornerRadius);
   if (p.border) s.boxShadow = `inset 0 0 0 ${p.border.width}px ${paint(p.border.color)}`;
   if (p.hidden) s.visibility = "hidden";
-  if (p.label && type !== "Icon") { e.setAttribute("role", "img"); e.setAttribute("aria-label", p.label); }
+  if (p.label && type !== "Icon") { if (type !== "Button") e.setAttribute("role", "img"); e.setAttribute("aria-label", p.label); }
   return e;
 }
 // Text that is too long gets smaller, as on the iPhone
 const shrink = box => box.querySelectorAll("span[data-min]").forEach(e => {
   if (e.style.overflow === "visible") return;
-  const full = parseFloat(e.style.fontSize), least = +e.dataset.min, over = () => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 2;
+  const full = parseFloat(e.style.fontSize), least = +e.dataset.min, line = document.createRange(), over = () => e.style.whiteSpace === "nowrap" && (line.selectNodeContents(e), line.getBoundingClientRect().width > e.getBoundingClientRect().width + 0.5) || e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 2;
   for (let k = 0.95; k >= least - 0.001 && over(); k -= 0.05) e.style.fontSize = px(full * k);
 });
 
@@ -186,12 +187,18 @@ function button(text, on, act) {
   const b = document.createElement("button"); b.type = "button"; b.textContent = text; b.setAttribute("aria-pressed", on);
   b.onclick = () => { const group = b.parentNode, i = [...group.children].indexOf(b); act(); controls(); show(); group.children[i].focus({ preventScroll: true }); }; return b;
 }
-const act = name => { widget.actions[name](Object.assign(context(), { state })); show(); };
-box.addEventListener("click", e => { const b = e.target.closest("[data-action]"); if (b) act(b.dataset.action); });
+const act = (name, args) => {
+  widget.actions[name](Object.assign(context(), { state }), args);
+  // A lesson picked in the widget starts "today": the controls of the page follow it
+  if (state.picked) { pick.lesson = state.picked.n; pick.day = 0; state.picked = state.pos = null; $("#lesson").value = pick.lesson; controls(); }
+  show();
+};
+box.addEventListener("click", e => { const b = e.target.closest("[data-action]"); if (b) act(b.dataset.action, JSON.parse(b.dataset.args)); });
 addEventListener("keydown", e => {
   if (e.target.closest("select") || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (box.querySelector("[data-action=pick]")) return;
   if (e.key === "ArrowLeft") act("back");
-  else if (e.key === "ArrowRight" || e.key === " " && !e.target.closest("button, a")) act([...box.querySelectorAll("[data-action]")].pop().dataset.action);
+  else if (e.key === "ArrowRight" || e.key === " " && !e.target.closest("button, a")) act(box.querySelector("[data-action=show]") ? "show" : "next");
   else return;
   e.preventDefault();
 });

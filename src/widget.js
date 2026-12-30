@@ -73,14 +73,16 @@ const ITEM = { R: "line", W: "card", E: "card", C: "line", S: "line" };
 
 // What the calendar says for today, and which card of it is open
 const view = ctx => {
-  const s = ctx.state, set = settingsOf(ctx), from = Math.min(Math.max((parseInt(set.option) || BASE + 1) - BASE, 1), LESSONS.length), n = Math.min(Math.max(Math.round(set.number) || 7, 1), 7), now = dayNumber(ctx.now);
-  const date = set.date ? new Date(set.date + "T00:00") : null, start = date && !isNaN(date) ? dayNumber(+date) : s.first?.day ?? now;
+  const s = ctx.state, set = settingsOf(ctx), course = set.option + "/" + set.date, picked = s.picked?.course === course ? s.picked : null;   // new settings undo the pick
+  const from = Math.min(Math.max((picked?.n ?? (parseInt(set.option) || BASE + 1)) - BASE, 1), LESSONS.length), n = Math.min(Math.max(Math.round(set.number) || 7, 1), 7), now = dayNumber(ctx.now);
+  const date = set.date ? new Date(set.date + "T00:00") : null, start = picked ? picked.day : date && !isNaN(date) ? dayNumber(+date) : s.first?.day ?? now;
   const last = (LESSONS.length + 1 - from) * n - 1, past = Math.min(Math.max(now - start, 0), last), l = from + Math.floor(past / n), day = past % n;
   const before = SPLIT[n].slice(0, day).reduce((a, b) => a + b, 0), types = [...new Set(STEPS.slice(before, before + SPLIT[n][day]))], L = LESSONS[l - 1];
   const cards = types.flatMap(type => range(type === "R" ? L.reads.length : type === "C" || type === "S" ? L.uses.length : L.words.length, i => type + ":" + l + ":" + i));
   const key = l + "/" + day + "/" + n, mine = s.pos?.key === key ? s.pos : { i: L.cuts[before] ?? 0, open: false };   // reading opens at the lines of the day
   const i = Math.min(mine.i, cards.length - 1);
-  return { l, L, over: now - start > last, key, cards, i, open: mine.open, card: cardOf(cards[i]), shut: !!s.cover && !mine.open && cards[i][0] === "R" && cardOf(cards[i]).read.words.length > 0, wait: start > now ? start : 0, next: l < LESSONS.length ? start + (l - from + 1) * n : 0 };
+  const menu = s.menu?.family === ctx.family && s.menu.day === now ? s.menu.at : -1;   // the lesson menu is open, at the page of this lesson
+  return { l, L, now, course, menu, over: now - start > last, key, cards, i, open: mine.open, card: cardOf(cards[i]), shut: !!s.cover && !mine.open && cards[i][0] === "R" && cardOf(cards[i]).read.words.length > 0, wait: start > now ? start : 0, next: l < LESSONS.length ? start + (l - from + 1) * n : 0 };
 };
 const go = (ctx, i, open = false) => { const v = view(ctx), n = v.cards.length; ctx.state.pos = { key: v.key, i: (i(v) + n) % n, open }; };
 const place = v => { const type = v.card.type, same = v.cards.filter(c => c[0] === type); return same.indexOf(v.cards[v.i]) + 1 + " of " + same.length; };
@@ -115,12 +117,12 @@ const brief = s => { const en = core(s); return en.split(/[;,(]/)[0].trim() || (
 const ask = en => core(en).replace(/ \([^一-鿿)]*[一-鿿][^]*$/, "").split("; ").filter(x => !/[一-鿿]/.test(x)).join("; ") || core(en);   // the question of a card gives no Chinese away
 const plain = s => s.replace(/[\[\]]/g, "");
 
+const round = (action, icon, label, height, args) => Button({ action, args }, HStack({ clip: "capsule", width: height === 32 ? 36 : 44, height, border: { color: { color: INK, opacity: 0.25 }, width: 1 } }, Icon(icon, { label, font: 17, weight: "semibold", color: INK })));
 // 2 buttons: back, and on. A card with a hidden side shows it first.
 const buttons = (v, size) => {
   const { type } = v.card, hidden = !v.open && (type !== "R" || size === "small" && v.card.read.words.length > 0 || v.shut), tall = { height: { small: 36, medium: 32, large: 40 }[size] };
   const words = !hidden ? "Next" + (size === "small" ? "" : " " + ITEM[type]) : size === "small" || size === "medium" && type === "R" ? "Show" : type === "R" || type === "W" ? "Show meaning" : type === "C" ? "Show word" : "Show Chinese";
-  const mark = (action, icon, label) => Button({ action }, HStack({ clip: "capsule", width: size === "medium" ? 40 : 44, border: { color: { color: INK, opacity: 0.25 }, width: 1 }, ...tall }, Icon(icon, { label, font: 17, weight: "semibold", color: INK })));
-  return [mark("back", "caret-left", "Back 1 " + ITEM[type]), type === "R" && size !== "small" ? mark("cover", v.shut ? "eye" : "eye-slash", v.shut ? "Uncover pinyin and English" : "Cover pinyin and English") : null, main(words, hidden ? "show" : "next", tall)];
+  return [round("back", "caret-left", "Back 1 " + ITEM[type], tall.height), type === "R" && size !== "small" ? round("cover", v.shut ? "eye" : "eye-slash", v.shut ? "Uncover pinyin and English" : "Cover pinyin and English", tall.height) : null, main(words, hidden ? "show" : "next", tall)];
 };
 
 // The card itself, in 3 sizes: s 122 wide, m and l 302 or more
@@ -180,14 +182,26 @@ const large = (c, shown, width) => {
 const AFTER = BASE + LESSONS.length < ALL ? "Next: lesson " + (BASE + LESSONS.length + 1) : "Course finished";
 const tile = v => ZStack({ width: 32, height: 32, background: INK, cornerRadius: 10 }, t(v.L.n, 15, "bold", { color: GROUND, label: "Lesson " + v.L.n }));
 const track = v => ZStack({ align: "leading", ...WIDE, height: 6, label: place(v) }, Capsule({ height: 6, ...WIDE, fill: { color: INK, opacity: 0.2 } }), HStack({ spacing: 0 }, Capsule({ height: 6, fill: GOLD, width: Math.max(Math.round(v.width * (v.i + 1) / v.cards.length), 6) }), Spacer({ minLength: 0 })));
-const top = (ctx, v) => HStack({ spacing: 12, height: 36 }, tile(v), VStack({ align: "leading", spacing: 2, ...LEFT }, t(v.L.zh, 17, "semibold", { minScale: 0.7 }),
+const lesson = (v, ...label) => Button({ action: "menu", label: "Lesson " + v.L.n + ", " + v.L.zh + ". Choose another lesson" }, HStack(...label));
+const down = text => HStack({ spacing: 3 }, text, Icon("caret-down", { font: 11, weight: "bold", color: INK }));
+const top = (ctx, v) => lesson(v, { spacing: 12, height: 36, ...LEFT }, tile(v), VStack({ align: "leading", spacing: 2, ...LEFT }, down(t(v.L.zh, 17, "semibold", { minScale: 0.7 })),
   HStack({ spacing: 8 }, second(v.over ? AFTER : v.wait ? "Starts " + sayDate(ctx, v.wait, true) : KIND[v.card.type] + ", " + ITEM[v.card.type] + " " + place(v), 13, LEFT), v.card.type === "R" ? second("Book p. " + v.L.pages, 13, { fixedSize: true }) : null)));
 const course = (ctx, v, width) => VStack({ align: "leading", spacing: 8, ...LEFT }, HStack(t("Lesson " + v.L.n + " of " + ALL, 15, "semibold", LEFT), v.next ? second("Next: " + sayDate(ctx, v.next), 13, { fixedSize: true }) : null),
   Dots({ data: range(ALL, i => (i < v.L.n ? 1 : 0)), columns: 12, gap: 0.3, shape: "rounded", color: GOLD, today: v.L.n - 1, width, height: Math.floor(width / 12 * 4), label: "Lesson " + v.L.n + " of " + ALL }), second(v.L.en, 13, { minScale: 0.8, ...LEFT }));
 
+// The menu: every lesson is a key, 14 numbers or 12 titles on a page
+const menuOf = (v, width, few) => {
+  const per = few ? 14 : 12, cols = few ? 7 : 2, w = Math.floor((width - 8 * (cols - 1)) / cols), pages = Math.ceil(LESSONS.length / per), page = Math.floor(v.menu / per), h = few ? 32 : 36;
+  const turn = (icon, label, d) => round("page", icon, label, h, { at: (page + d + pages) % pages * per });
+  const cell = L => { const on = L.n === v.L.n, ink = on ? GROUND : INK; return Button({ action: "pick", args: { n: L.n }, label: "Lesson " + L.n + ", " + L.zh }, HStack({ spacing: 6, width: w, height: few ? 36 : 38, cornerRadius: 10, ...(on ? { background: INK } : { border: { color: { color: INK, opacity: 0.25 }, width: 1 } }), ...(few ? {} : { padding: { horizontal: 8 } }) },
+    t(L.n, few ? 15 : 13, "bold", { color: on ? GROUND : GOLD, ...(few ? {} : { width: 18, frameAlign: "leading" }) }), few ? null : t(L.zh.replace("，", "，\n"), 13, "regular", { color: ink, lineLimit: 2, lineGap: 0, ...(wide(L.zh) > 14 ? { minScale: 0.8 } : {}), ...LEFT }))); };
+  return VStack({ align: "leading", spacing: few ? 7 : 14, ...FULL, frameAlign: "topLeading" }, HStack({ spacing: 8, height: h, ...LEFT }, t("Choose a lesson", few ? 15 : 17, "semibold", LEFT), turn("caret-left", "Earlier lessons", -1), turn("caret-right", "Later lessons", 1), round("close", "x", "Close", h)),
+    VStack({ align: "leading", spacing: 8 }, range(few ? 2 : 6, r => HStack({ spacing: 8 }, LESSONS.slice(page * per, page * per + per).slice(r * cols, r * cols + cols).map(cell)))));
+};
+
 widget = {
   layout: 2,
-  initialState: { pos: null, first: null, cover: false },
+  initialState: { pos: null, first: null, cover: false, picked: null, menu: null },
   perSettings: ["first"],
   settings: {
     date: { title: "Start date", type: "date", default: null },
@@ -198,20 +212,25 @@ widget = {
   // With no start date the course begins on the day that it is first shown
   load(ctx) { const { option, number } = settingsOf(ctx), course = option + "/" + number; if (ctx.state.first?.course !== course) ctx.state.first = { course, day: dayNumber(ctx.now) }; },
   timeline(ctx) { const d = new Date(ctx.now); return [1, 2, 3].map(k => ({ at: new Date(d.getFullYear(), d.getMonth(), d.getDate() + k).getTime() + 1000, state: {} })); },   // the schedule moves on at midnight
-  leftOut: { small: ["cover"], medium: ["show"], large: ["show"], extraLarge: ["show"] },   // reading shows its meaning at once there
+  leftOut: { small: ["cover", "menu", "close", "page", "pick"], medium: ["show"], large: ["show"], extraLarge: ["show"] },   // reading shows its meaning at once there
   actions: {
     show(ctx) { go(ctx, v => v.i, true); },
     next(ctx) { go(ctx, v => v.i + 1); },
     back(ctx) { go(ctx, v => v.i - 1); },
+    menu(ctx) { const v = view(ctx); ctx.state.menu = v.menu < 0 ? { family: ctx.family, day: v.now, at: v.l - 1 } : null; },
+    close(ctx) { ctx.state.menu = null; },
+    page(ctx, { at }) { if (ctx.state.menu) ctx.state.menu = { ...ctx.state.menu, at }; },
+    pick(ctx, { n }) { const v = view(ctx); if (n !== v.L.n || v.over || v.wait) { ctx.state.picked = { course: v.course, n, day: v.now }; ctx.state.pos = null; } ctx.state.menu = null; },   // it starts today
     cover(ctx) { const { shut } = view(ctx); go(ctx, v => v.i); ctx.state.cover = !shut; },   // cover or uncover the pinyin and English of the reading
   },
   render(ctx) {
     const f = ctx.family, room = ctx.width - 40, v = view(ctx), c = v.card, col = { ...root, align: "leading", spacing: 0 }, shown = v.open || c.type === "R" && !v.shut, out = { horizontal: -4, bottom: -4 };
     v.width = room;
     if (f === "small") return VStack(col, v.wait && !v.open ? second("Starts " + sayDate(ctx, v.wait, true), 13, { minScale: 0.8, padding: { bottom: 4 } }) : null, small(c, v.open, room), HStack({ spacing: 8, margin: out }, buttons(v, "small")));
-    if (f === "medium") return VStack(col, HStack({ spacing: 8, height: 32 }, tile(v), VStack({ align: "leading", spacing: 2, ...LEFT }, t("Lesson " + v.L.n, 13, "semibold"), second(v.over ? "Finished" : v.wait ? "From " + sayDate(ctx, v.wait) : ITEM[c.type][0].toUpperCase() + ITEM[c.type].slice(1) + " " + place(v).replace(" of ", "/"), 13, v.wait ? { minScale: 0.7 } : {})), HStack({ spacing: 8, width: c.type === "R" ? 182 : 178, margin: { trailing: -4 } }, buttons(v, "medium"))), HStack({ height: 7 }), medium(c, shown, room), HStack({ height: 4 }), track(v));
-    if (f === "extraWide") { const w = v.width = Math.floor((room - 32) / 2); return HStack({ ...root, spacing: 32, align: "top" }, VStack({ align: "leading", spacing: 12, width: w, maxHeight: "infinity", frameAlign: "topLeading" }, top(ctx, v), Spacer({ minLength: 0 }), course(ctx, v, w)), VStack({ align: "leading", spacing: 0, width: w, maxHeight: "infinity" }, large(c, shown, w), track(v), HStack({ height: 12 }), HStack({ spacing: 8, margin: out }, buttons(v, "large")))); }
-    return VStack(col, top(ctx, v), HStack({ height: 12 }), large(c, shown, room), HStack({ height: 8 }), track(v), HStack({ height: 10 }), HStack({ spacing: 8, margin: out }, buttons(v, "large")), f === "extraLarge" ? VStack({ padding: { top: 20 } }, course(ctx, v, room)) : null);
+    if (v.menu >= 0 && f === "medium") return VStack(col, menuOf(v, room, true));
+    if (f === "medium") return VStack(col, HStack({ spacing: 8, height: 32 }, lesson(v, { spacing: 8, height: 32, ...LEFT }, tile(v), VStack({ align: "leading", spacing: 2, ...LEFT }, down(t("Lesson " + v.L.n, 13, "semibold")), second(v.over ? "Finished" : v.wait ? "From " + sayDate(ctx, v.wait) : ITEM[c.type][0].toUpperCase() + ITEM[c.type].slice(1) + " " + place(v).replace(" of ", "/"), 13, v.wait ? { minScale: 0.7 } : {}))), HStack({ spacing: 8, width: 172, margin: { trailing: -4 } }, buttons(v, "medium"))), HStack({ height: 7 }), medium(c, shown, room), HStack({ height: 4 }), track(v));
+    if (f === "extraWide") { const w = v.width = Math.floor((room - 32) / 2); return HStack({ ...root, spacing: 32, align: "top" }, VStack({ align: "leading", spacing: 12, width: w, maxHeight: "infinity", frameAlign: "topLeading" }, top(ctx, v), Spacer({ minLength: 0 }), course(ctx, v, w)), VStack({ align: "leading", spacing: 0, width: w, maxHeight: "infinity" }, ...(v.menu >= 0 ? [menuOf(v, w)] : [large(c, shown, w), track(v), HStack({ height: 12 }), HStack({ spacing: 8, margin: out }, buttons(v, "large"))]))); }
+    return VStack(col, v.menu >= 0 ? menuOf(v, room) : [top(ctx, v), HStack({ height: 12 }), large(c, shown, room), HStack({ height: 8 }), track(v), HStack({ height: 10 }), HStack({ spacing: 8, margin: out }, buttons(v, "large"))], f === "extraLarge" ? VStack({ padding: { top: 20 } }, course(ctx, v, room)) : null);
   },
   extraWide: ctx => widget.render(ctx),
   lockScreen: {

@@ -8,7 +8,7 @@ A Claude widget for the iPhone and iPad Home Screen that teaches vocabulary from
 
 The demo runs the widget's own code in your browser: tap through any of the 48 lessons, in every size. It is a single file, so you can also download [`docs/index.html`](docs/index.html) and open it offline.
 
-The calendar picks the lesson and the work of the day. You only tap back and forth through the lines.
+The calendar picks the lesson and the work of the day, and you tap back and forth through the lines. To study another lesson, tap the lesson in the widget and choose it from the menu.
 
 | Part of the lesson | What the widget shows |
 | --- | --- |
@@ -65,7 +65,9 @@ Touch and hold the widget, then tap **Edit Widget**.
 | **Option** (Start lesson) | The lesson your schedule begins at, 1 to 48 |
 | **Number** (Days per lesson) | 1 to 7. The same work is shared out over that many days. |
 
-iOS fixes the names of the rows, so they read Date, Option and Number. There are no lesson buttons in the widget on purpose: to follow another schedule, change these rows, or remove the widget and add it again.
+iOS fixes the names of the rows, so they read Date, Option and Number. Changing the date or the start lesson starts the schedule afresh.
+
+**Choose another lesson.** In Medium and larger, tap the lesson at the top of the widget. A menu with all lessons opens. The one you choose starts that day, and if you don't choose another, the next lesson follows after 7 days (or your number of days per lesson). The Small size follows the lesson you chose in a larger one with the same settings.
 
 ## Change or add lessons
 
